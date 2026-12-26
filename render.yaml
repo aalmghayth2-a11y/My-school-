@@ -1,0 +1,15 @@
+# ملف إعداد الاستضافة على Render.
+# ارفع المشروع إلى GitHub، ثم في Render اختر New > Blueprint واختر المستودع.
+# قاعدة البيانات: Supabase (Postgres). ضع رابط الاتصال في DATABASE_URL.
+services:
+  - type: web
+    name: madrasati
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./server/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
