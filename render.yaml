@@ -9,7 +9,7 @@ services:
     region: frankfurt
     dockerfilePath: ./server/Dockerfile
     dockerContext: .
-    healthCheckPath: /api/health
+    healthCheckPath: /api/ping
     envVars:
       - key: DATABASE_URL
         sync: false

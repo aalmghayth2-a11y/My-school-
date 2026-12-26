@@ -569,12 +569,18 @@ app.put('/api/class-subjects', auth, async (req, res) => {
 });
 
 /* ---------- الصحة والملفات ---------- */
+/* فحص بسيط للاستضافة: يرد 200 دائماً كي لا يفشل النشر بسبب القاعدة. */
+app.get('/api/ping', (req, res) => res.json({ ok: true }));
+
 app.get('/api/health', async (req, res) => {
+  const base = { db: isPostgres ? 'supabase' : 'local', ready: dbReady };
+  if (dbError) base.lastError = dbError;
   try {
     const row = await one('SELECT COUNT(*) AS n FROM schools');
-    res.json({ ok: true, db: isPostgres ? 'supabase' : 'local', schools: Number(row.n) });
+    res.json({ ...base, ok: dbReady, schools: Number(row.n) });
   } catch (err) {
-    res.status(500).json({ ok: false, db: isPostgres ? 'supabase' : 'local', error: String(err.message || err) });
+    base.lastError = String(err.message || err);
+    res.status(500).json({ ...base, ok: false });
   }
 });
 
@@ -587,11 +593,28 @@ app.use((err, req, res, next) => {
 
 const port = Number(process.env.PORT) || 3001;
 
-migrate()
-  .then(() => {
-    app.listen(port, '0.0.0.0', () => console.log('Madrasati server on port ' + port));
-  })
-  .catch(err => {
-    console.error('فشل تهيئة قاعدة البيانات:', err);
-    process.exit(1);
-  });
+/* نبدأ الاستماع أولاً، ثم نجهّز الجداول. إن فشل الاتصال بالقاعدة نُعيد المحاولة
+   كل 10 ثوانٍ. هكذا لا يتوقف الخادم بصمت، ويظهر سبب المشكلة في /api/health. */
+let dbReady = false;
+let dbError = '';
+async function setupDatabase(tries = 0) {
+  try {
+    await migrate();
+    dbReady = true;
+    dbError = '';
+    console.log('قاعدة البيانات جاهزة.');
+  } catch (err) {
+    dbReady = false;
+    dbError = String(err.message || err);
+    if (/ENETUNREACH|EHOSTUNREACH|ETIMEDOUT|getaddrinfo/i.test(dbError)) {
+      dbError += ' — استخدم رابط الاتصال من Supabase بمنفذ 5432 (Session pooler) لا الرابط المباشر لأنه لا يعمل على Render.';
+    }
+    console.error('فشل تهيئة قاعدة البيانات (محاولة ' + (tries + 1) + '):', dbError);
+    if (tries < 30) setTimeout(() => setupDatabase(tries + 1), 10000);
+  }
+}
+
+app.listen(port, '0.0.0.0', () => {
+  console.log('Madrasati server on port ' + port + ' (' + (isPostgres ? 'supabase' : 'local') + ')');
+  setupDatabase();
+});
