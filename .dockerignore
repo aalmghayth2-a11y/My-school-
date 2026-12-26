@@ -1,5 +1,6 @@
-server/node_modules
+**/node_modules
 server/data
-server/server.log
-server/test-api.mjs
+server/*.log
+server/.env
+*.zip
 .git
