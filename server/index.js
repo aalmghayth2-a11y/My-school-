@@ -587,6 +587,9 @@ app.get('/api/health', async (req, res) => {
 /* ---------- التحقق من ملكية النطاق لـ Google Play (TWA) ----------
    serves /.well-known/assetlinks.json so Google can verify the app owns this domain.
    Set env vars ASSETLINKS_PACKAGE and ASSETLINKS_SHA256 (comma-separated) in Render. */
+/* صفحة سياسة الخصوصية (URL نظيف لـ Play Store) */
+app.get('/privacy', (req, res) => res.redirect(302, '/privacy.html'));
+
 app.get('/.well-known/assetlinks.json', (req, res) => {
   const pkg = String(process.env.ASSETLINKS_PACKAGE || '').trim();
   const fps = String(process.env.ASSETLINKS_SHA256 || '').split(',').map(s => s.trim()).filter(Boolean);
